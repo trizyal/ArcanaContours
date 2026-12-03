@@ -1,9 +1,14 @@
+import path from "node:path";
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  // "./" ensures relative asset paths so the static dist/ folder works
-  // on ANY static host, including GitHub Pages project subpaths
   base: "./",
-  plugins: [tailwindcss()],
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
 });
