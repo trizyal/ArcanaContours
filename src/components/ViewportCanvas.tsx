@@ -68,7 +68,7 @@ export function ViewportCanvas() {
   };
 
   return (
-    <main className="fixed inset-0 h-screen w-screen overflow-hidden bg-[radial-gradient(circle_at_center,_#1a1824_0%,_#0c0b10_100%)]">
+    <main className="fixed inset-0 h-screen w-screen overflow-hidden bg-[radial-gradient(circle_at_center,#1a1824_0%,#0c0b10_100%)]">
       <canvas
         ref={canvasRef}
         onPointerEnter={() => setCursor((c) => ({ ...c, visible: true }))}
