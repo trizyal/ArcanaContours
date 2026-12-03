@@ -11,7 +11,11 @@ use wasm_bindgen::prelude::*;
 pub struct WorldMap {
     width: usize,
     height: usize,
+    seed: u32,
     sea_level: f32,
+    frequency: f64,
+    octaves: usize,
+    falloff_power: f64,
 
     /// Flat 1D array of elevation values (0.0 = deepest ocean, 1.0 = highest peak).
     /// Why 1D instead of 2D (`Vec<Vec<f32>>`)?
@@ -36,7 +40,11 @@ impl WorldMap {
         let mut map = WorldMap {
             width,
             height,
+            seed,
             sea_level: 0.45,
+            frequency: 0.005,
+            octaves: 5,
+            falloff_power: 1.0,
 
             // Pre-allocate the full vectors once so we don't re-allocate during edits
             heights: vec![0.0; width * height],
@@ -56,12 +64,24 @@ impl WorldMap {
         self.generate(seed);
     }
 
+    pub fn set_terrain_params(&mut self, frequency: f64, octaves: usize, falloff_power: f64) {
+        self.frequency = frequency;
+        self.octaves = octaves.clamp(1, 8);
+        self.falloff_power = falloff_power;
+        self.generate(self.seed);
+    }
+
     /// Fills `self.heights` with procedural island terrain using a numeric `seed`.
     /// Passing the same seed will always generate the exact same world.
     pub fn generate(&mut self, seed: u32) {
+        self.seed = seed;
+
         // Fbm = "Fractal Brownian Motion". It layers 5 octaves of Perlin noise:
         // low octaves create big continents; high octaves add jagged coastline detail.
-        let fbm = Fbm::<Perlin>::new(seed).set_octaves(5).set_frequency(0.005); // Smaller frequency = zoomed in / bigger continents
+        // Smaller frequency = zoomed in / bigger continents.
+        let fbm = Fbm::<Perlin>::new(seed)
+            .set_octaves(self.octaves)
+            .set_frequency(self.frequency);
 
         // Center point of the map, used to calculate distance from the middle
         let (cx, cy) = (self.width as f64 / 2.0, self.height as f64 / 2.0);
@@ -77,12 +97,11 @@ impl WorldMap {
                 // `hypot` computes sqrt(dx^2 + dy^2).
                 let dist = (x as f64 - cx).hypot(y as f64 - cy) / max_dist;
 
-                // `falloff` is 1.0 in the center and drops smoothly to 0.0 at the edges,
-                // forcing the borders of the map to sink into ocean.
-                let falloff = (1.0 - dist * dist).clamp(0.0, 1.0);
+                // Blend between pure noise (0.0 falloff) and island mask (>0.0 falloff)
+                let island_mask = (1.0 - (dist * dist) * self.falloff_power).clamp(0.0, 1.0);
 
                 // Store the final elevation in our 1D array
-                self.heights[y * self.width + x] = (nx * falloff) as f32;
+                self.heights[y * self.width + x] = (nx * island_mask) as f32;
             }
         }
 
