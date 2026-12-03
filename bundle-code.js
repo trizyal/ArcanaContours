@@ -21,8 +21,6 @@ const IGNORE_DIRS = new Set([
   ".vite",
   "public", // Static assets (images, icons, etc.)
   "assets", // General asset folders
-  "icons", // Tauri default icons folder
-  "gen", // Tauri generated code
   "pkg",
 ]);
 
