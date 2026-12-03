@@ -1,4 +1,3 @@
-// src/App.tsx
 import { ViewportCanvas } from "@/components/ViewportCanvas";
 import { CartographerHUD } from "@/components/CartographerHUD";
 
